@@ -1,10 +1,6 @@
-/* ═══════════════════════════════════════════
-   LinkVault — shared utilities
-   ═══════════════════════════════════════════ */
 
 const BASE = 'http://linkvaultapi.runasp.net/api';
 
-/* ── Auth ── */
 const Auth = {
   get token()   { return localStorage.getItem('lv_token'); },
   set token(v)  { localStorage.setItem('lv_token', v); },
@@ -15,7 +11,6 @@ const Auth = {
     if (!t) return null;
     try {
       const p = JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
-      // ASP.NET Identity uses full URI claim keys
       const email = p['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress']
                  || p['email'] || p['Email'] || '';
       const name  = p['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name']
@@ -25,28 +20,18 @@ const Auth = {
   }
 };
 
-/* ── Parse ASP.NET error responses ──
-   Handles:
-   - { message: "..." }
-   - { title: "...", errors: { Field: ["msg"] } }  (validation problem details)
-   - plain string
-   - array of error strings
-   Returns { summary, fieldErrors }
-*/
+
 function parseApiError(data, status) {
   if (!data) return { summary: `Request failed (${status})`, fieldErrors: {} };
 
-  // Plain string
   if (typeof data === 'string') return { summary: data, fieldErrors: {} };
 
   const fieldErrors = {};
 
-  // ASP.NET ModelState / ProblemDetails with "errors" dict
   if (data.errors && typeof data.errors === 'object') {
     const msgs = [];
     for (const [field, errs] of Object.entries(data.errors)) {
       const arr = Array.isArray(errs) ? errs : [String(errs)];
-      // Map common ASP.NET field names → user-friendly
       const key = field === '$' ? '_' : field;
       fieldErrors[key] = arr;
       msgs.push(...arr);
@@ -55,7 +40,6 @@ function parseApiError(data, status) {
     return { summary, fieldErrors };
   }
 
-  // Single message fields
   const summary = data.message || data.title || data.error
     || (Array.isArray(data) ? data.join(', ') : null)
     || `Error ${status}`;
@@ -63,7 +47,6 @@ function parseApiError(data, status) {
   return { summary, fieldErrors };
 }
 
-/* ── Fetch wrapper ── */
 async function apiFetch(path, opts = {}) {
   const headers = { 'Content-Type': 'application/json' };
   if (Auth.token) headers['Authorization'] = 'Bearer ' + Auth.token;
@@ -75,14 +58,12 @@ async function apiFetch(path, opts = {}) {
     throw Object.assign(new Error('Network error — check your connection.'), { fieldErrors: {} });
   }
 
-  // Auth expired
   if (res.status === 401) {
     Auth.clear();
     window.location.href = 'login.html';
     throw new Error('Session expired.');
   }
 
-  // No content
   if (res.status === 204) return null;
 
   let data = null;
@@ -96,7 +77,6 @@ async function apiFetch(path, opts = {}) {
   return data;
 }
 
-/* ── Auth guards ── */
 function requireAuth() {
   if (!Auth.isLoggedIn()) { window.location.href = 'login.html'; return false; }
   return true;
@@ -105,7 +85,6 @@ function redirectIfAuth() {
   if (Auth.isLoggedIn()) window.location.href = 'categories.html';
 }
 
-/* ── Toast ── */
 (function initToasts() {
   const wrap = document.createElement('div');
   wrap.className = 'toast-wrap';
@@ -125,13 +104,7 @@ function showToast(msg, type = 'success', dur = 3500) {
   }, dur);
 }
 
-/* ── Field validation helpers ──
-   Usage:
-     setFieldError('emailField', 'Bad email')
-     clearFieldError('emailField')
-     clearAllErrors(formEl)
-     showFieldErrors(fieldErrors, fieldMap)
-*/
+
 function setFieldError(inputId, msg) {
   const inp = document.getElementById(inputId);
   if (!inp) return;
@@ -155,7 +128,6 @@ function clearAllErrors(scope = document) {
   scope.querySelectorAll('.field-error').forEach(el => { el.style.display = 'none'; el.textContent = ''; });
 }
 
-// fieldMap: { 'ApiFieldName': 'inputId', ... }
 function showFieldErrors(fieldErrors, fieldMap) {
   for (const [apiField, msgs] of Object.entries(fieldErrors)) {
     const inputId = fieldMap[apiField] || fieldMap[apiField.toLowerCase()];
@@ -163,7 +135,6 @@ function showFieldErrors(fieldErrors, fieldMap) {
   }
 }
 
-/* ── Navbar ── */
 function renderNavbar(active) {
   const u = Auth.user;
   const links = [
@@ -212,7 +183,6 @@ function applyTheme() {
   }
 }
 
-/* ── Utilities ── */
 function esc(s) {
   return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }

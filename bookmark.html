@@ -14,7 +14,7 @@
   <a href="bookmarks.html" class="back-link">← Back to Bookmarks</a>
   <div id="detailWrap"></div>
 
-  <!-- Notes section -->
+  
   <div id="notesSection" style="display:none">
     <div class="page-hd" style="margin-bottom:1rem">
       <h2 style="font-size:1.1rem;font-weight:700">
@@ -26,7 +26,7 @@
   </div>
 </div>
 
-<!-- Add Note Modal -->
+
 <div class="modal fade" id="noteModal" tabindex="-1">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
@@ -67,7 +67,7 @@ document.addEventListener('DOMContentLoaded', () => {
   loadBookmark();
 });
 
-/* ── Load bookmark detail ── */
+
 async function loadBookmark() {
   document.getElementById('detailWrap').innerHTML = spinnerHTML();
   try {
@@ -134,7 +134,7 @@ function renderDetail() {
     </div>`;
 }
 
-/* ── Notes ── */
+
 async function loadNotes() {
   document.getElementById('notesList').innerHTML = spinnerHTML();
   try {
@@ -202,7 +202,7 @@ async function delNote(noteId) {
   } catch(e) { showToast(e.message,'error'); }
 }
 
-/* ── Toggle favorite / archive ── */
+
 async function togFav() {
   try {
     await apiFetch(`/Bookmarks/${BK_ID}/favorite`, { method:'PATCH' });

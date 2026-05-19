@@ -16,7 +16,7 @@
     <button class="btn btn-primary" onclick="openCreate()">+ New Note</button>
   </div>
 
-  <!-- Filter bar -->
+  
   <div class="filter-bar">
     <div class="fg">
       <label>Category</label>
@@ -36,7 +36,7 @@
   <div class="card-lv"><div id="tbl"></div></div>
 </div>
 
-<!-- Create / Edit Modal -->
+
 <div class="modal fade" id="modal" tabindex="-1">
   <div class="modal-dialog modal-dialog-centered modal-lg">
     <div class="modal-content">
@@ -257,7 +257,7 @@ async function del(id, title) {
   } catch(e) { showToast(e.message,'error',5000); }
 }
 
-/* keyboard shortcuts */
+
 document.addEventListener('keydown', e => {
   if (e.key === 'n' && !document.querySelector('.modal.show') && document.activeElement.tagName === 'BODY') openCreate();
   if (e.key === 'Escape' && document.querySelector('.modal.show')) modal.hide();
