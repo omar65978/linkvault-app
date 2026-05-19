@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>LinkVault — Sign In</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"/>
+<link rel="stylesheet" href="css/style.css"/>
+<style>
+/* extra styles only for login */
+.req { color: var(--danger); margin-left: 2px; }
+.form-row { margin-bottom: .9rem; }
+.pw-toggle {
+  position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+  background: none; border: none; cursor: pointer; color: var(--text-muted);
+  font-size: .85rem; padding: 2px 4px; transition: color var(--t);
+}
+.pw-toggle:hover { color: var(--text); }
+.pw-field { position: relative; }
+.pw-field .form-control { padding-right: 38px; }
+.divider { border: none; border-top: 1px solid var(--border); margin: 1.2rem 0; }
+</style>
+</head>
+<body>
+<div class="login-bg">
+  <div class="login-card">
+
+    <div class="login-logo">Link<span>Vault</span></div>
+    <p class="login-sub">Your personal bookmarks &amp; notes hub</p>
+
+    <div class="tab-sw">
+      <button class="tab-b on" id="tabLogin"    onclick="showTab('login')">Sign In</button>
+      <button class="tab-b"    id="tabRegister" onclick="showTab('register')">Register</button>
+    </div>
+
+    <div id="formLogin">
+      <div class="form-row">
+        <label class="form-label" for="li_email">Email<span class="req">*</span></label>
+        <input type="email" class="form-control" id="li_email" placeholder="you@example.com" autocomplete="email"/>
+      </div>
+      <div class="form-row">
+        <label class="form-label" for="li_pass">Password<span class="req">*</span></label>
+        <div class="pw-field">
+          <input type="password" class="form-control" id="li_pass" placeholder="••••••••" autocomplete="current-password"/>
+          <button type="button" class="pw-toggle" onclick="togglePw('li_pass',this)">👁</button>
+        </div>
+      </div>
+
+      <div id="li_banner" class="field-error mb-3" style="display:none;font-size:.83rem;padding:8px 10px;background:rgba(242,97,85,.08);border:1px solid rgba(242,97,85,.2);border-radius:var(--r-sm)"></div>
+
+      <button class="btn btn-primary w-100" id="btnLogin" onclick="doLogin()">Sign In</button>
+    </div>
+
+    <div id="formRegister" style="display:none">
+
+      <div class="d-flex gap-3 form-row">
+        <div class="input-wrap w-50 mb-0">
+          <label class="form-label" for="rg_fname">First Name<span class="req">*</span></label>
+          <input type="text" class="form-control" id="rg_fname" placeholder="First Name"/>
+        </div>
+        <div class="input-wrap w-50 mb-0">
+          <label class="form-label" for="rg_lname">Last Name<span class="req">*</span></label>
+          <input type="text" class="form-control" id="rg_lname" placeholder="Last Name"/>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label class="form-label" for="rg_email">Email<span class="req">*</span></label>
+        <input type="email" class="form-control" id="rg_email" placeholder="you@example.com" autocomplete="email"/>
+      </div>
+
+      <div class="form-row">
+        <label class="form-label" for="rg_pass">Password<span class="req">*</span></label>
+        <div class="pw-field">
+          <input type="password" class="form-control" id="rg_pass"
+            placeholder="Min. 8 chars, upper, lower, digit, symbol"
+            autocomplete="new-password"
+            oninput="updateStrength(this.value)"/>
+          <button type="button" class="pw-toggle" onclick="togglePw('rg_pass',this)">👁</button>
+        </div>
+        <div class="pw-strength mt-1" id="pwBar" style="width:0%;background:var(--danger)"></div>
+        <div class="pw-hint" id="pwHint"></div>
+      </div>
+
+      <div class="form-row">
+        <label class="form-label" for="rg_confirm">Confirm Password<span class="req">*</span></label>
+        <div class="pw-field">
+          <input type="password" class="form-control" id="rg_confirm"
+            placeholder="Re-enter your password"
+            autocomplete="new-password"/>
+          <button type="button" class="pw-toggle" onclick="togglePw('rg_confirm',this)">👁</button>
+        </div>
+      </div>
+
+      <div id="rg_banner" class="field-error mb-3" style="display:none;font-size:.83rem;padding:8px 10px;background:rgba(242,97,85,.08);border:1px solid rgba(242,97,85,.2);border-radius:var(--r-sm)"></div>
+
+      <div id="pwRequirements" style="display:none;margin-bottom:.85rem;padding:9px 11px;background:var(--bg-input);border-radius:var(--r-sm);border:1px solid var(--border)">
+        <p style="font-size:.76rem;font-weight:600;color:var(--text-dim);margin-bottom:5px;text-transform:uppercase;letter-spacing:.4px">Password requirements</p>
+        <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:2px">
+          <li id="req_len"  class="pw-req">At least 8 characters</li>
+          <li id="req_up"   class="pw-req">At least one uppercase letter (A–Z)</li>
+          <li id="req_lo"   class="pw-req">At least one lowercase letter (a–z)</li>
+          <li id="req_dig"  class="pw-req">At least one digit (0–9)</li>
+          <li id="req_sym"  class="pw-req">At least one symbol (!@#$%…)</li>
+        </ul>
+      </div>
+
+      <button class="btn btn-primary w-100" id="btnRegister" onclick="doRegister()">Create Account</button>
+    </div>
+
+  </div>
+</div>
+
+<style>
+.pw-req { font-size: .78rem; color: var(--text-muted); padding: 1px 0; }
+.pw-req::before { content: '✕ '; color: var(--danger); }
+.pw-req.ok { color: var(--success); }
+.pw-req.ok::before { content: '✓ '; color: var(--success); }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/api.js"></script>
+<script>
+redirectIfAuth();
+applyTheme();
+
+/* ── Tab switching ── */
+function showTab(t) {
+  const isLogin = t === 'login';
+  document.getElementById('formLogin').style.display    = isLogin ? '' : 'none';
+  document.getElementById('formRegister').style.display = isLogin ? 'none' : '';
+  document.getElementById('tabLogin').classList.toggle('on', isLogin);
+  document.getElementById('tabRegister').classList.toggle('on', !isLogin);
+  hideBanner('li_banner');
+  hideBanner('rg_banner');
+  clearAllErrors();
+  if (!isLogin) document.getElementById('pwRequirements').style.display = 'none';
+}
+
+/* ── Banner helpers ── */
+function showBanner(id, msg) {
+  const el = document.getElementById(id);
+  el.innerHTML = '⚠ ' + esc(msg);
+  el.style.display = '';
+}
+function hideBanner(id) {
+  const el = document.getElementById(id);
+  if (el) { el.style.display = 'none'; el.innerHTML = ''; }
+}
+
+/* ── Password toggle ── */
+function togglePw(inputId, btn) {
+  const inp = document.getElementById(inputId);
+  if (inp.type === 'password') { inp.type = 'text'; btn.textContent = '🙈'; }
+  else { inp.type = 'password'; btn.textContent = '👁'; }
+}
+
+/* ── Password strength ── */
+function updateStrength(val) {
+  const rules = {
+    req_len: val.length >= 8,
+    req_up:  /[A-Z]/.test(val),
+    req_lo:  /[a-z]/.test(val),
+    req_dig: /[0-9]/.test(val),
+    req_sym: /[^A-Za-z0-9]/.test(val)
+  };
+  const passed = Object.values(rules).filter(Boolean).length;
+
+  for (const [id, ok] of Object.entries(rules)) {
+    document.getElementById(id).classList.toggle('ok', ok);
+  }
+
+  const bar = document.getElementById('pwBar');
+  const hint = document.getElementById('pwHint');
+  const colors = ['var(--danger)','var(--danger)','var(--warning)','var(--warning)','var(--success)'];
+  const labels = ['','Very weak','Weak','Fair','Strong','Very strong'];
+  bar.style.width = (passed * 20) + '%';
+  bar.style.background = colors[passed] || 'var(--success)';
+  hint.textContent = val ? labels[passed] || '' : '';
+  hint.style.color = colors[passed] || 'var(--success)';
+
+  // Show requirements box while typing
+  document.getElementById('pwRequirements').style.display = val ? '' : 'none';
+}
+
+/* ── CLIENT-SIDE VALIDATION ── */
+function validateLogin() {
+  clearAllErrors(document.getElementById('formLogin'));
+  hideBanner('li_banner');
+  let ok = true;
+
+  const email = document.getElementById('li_email').value.trim();
+  const pass  = document.getElementById('li_pass').value;
+
+  if (!email) { setFieldError('li_email', 'Email is required.'); ok = false; }
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setFieldError('li_email', 'Enter a valid email address.'); ok = false; }
+
+  if (!pass) { setFieldError('li_pass', 'Password is required.'); ok = false; }
+
+  return ok;
+}
+
+function validateRegister() {
+  clearAllErrors(document.getElementById('formRegister'));
+  hideBanner('rg_banner');
+  let ok = true;
+
+  const fname   = document.getElementById('rg_fname').value.trim();
+  const lname   = document.getElementById('rg_lname').value.trim();
+  const email   = document.getElementById('rg_email').value.trim();
+  const pass    = document.getElementById('rg_pass').value;
+  const confirm = document.getElementById('rg_confirm').value;
+
+  if (!fname) { setFieldError('rg_fname', 'First name is required.'); ok = false; }
+  if (!lname) { setFieldError('rg_lname', 'Last name is required.'); ok = false; }
+
+  if (!email) { setFieldError('rg_email', 'Email is required.'); ok = false; }
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setFieldError('rg_email', 'Enter a valid email address.'); ok = false; }
+
+  if (!pass) { setFieldError('rg_pass', 'Password is required.'); ok = false; }
+  else {
+    const missing = [];
+    if (pass.length < 8)          missing.push('at least 8 characters');
+    if (!/[A-Z]/.test(pass))      missing.push('an uppercase letter');
+    if (!/[a-z]/.test(pass))      missing.push('a lowercase letter');
+    if (!/[0-9]/.test(pass))      missing.push('a digit');
+    if (!/[^A-Za-z0-9]/.test(pass)) missing.push('a symbol');
+    if (missing.length) {
+      setFieldError('rg_pass', 'Password must contain ' + missing.join(', ') + '.');
+      document.getElementById('pwRequirements').style.display = '';
+      ok = false;
+    }
+  }
+
+  if (!confirm) { setFieldError('rg_confirm', 'Please confirm your password.'); ok = false; }
+  else if (pass && confirm !== pass) { setFieldError('rg_confirm', 'Passwords do not match.'); ok = false; }
+
+  return ok;
+}
+
+/* ── API calls ── */
+async function doLogin() {
+  if (!validateLogin()) return;
+
+  const email    = document.getElementById('li_email').value.trim();
+  const password = document.getElementById('li_pass').value;
+  const btn      = document.getElementById('btnLogin');
+
+  btn.disabled = true; btn.textContent = 'Signing in…';
+  hideBanner('li_banner');
+
+  try {
+    const data = await apiFetch('/Auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password })
+    });
+    const token = data?.token || data?.accessToken || (typeof data === 'string' ? data : null);
+    if (!token) throw new Error('No token received. Please try again.');
+    Auth.token = token;
+    window.location.href = 'categories.html';
+  } catch (err) {
+    if (err.fieldErrors && Object.keys(err.fieldErrors).length) {
+      showFieldErrors(err.fieldErrors, {
+        Email: 'li_email', email: 'li_email',
+        Password: 'li_pass', password: 'li_pass'
+      });
+    }
+    showBanner('li_banner', err.message || 'Invalid email or password. Please try again.');
+    btn.disabled = false; btn.textContent = 'Sign In';
+  }
+}
+
+async function doRegister() {
+  if (!validateRegister()) return;
+
+  const firstName = document.getElementById('rg_fname').value.trim();
+  const lastName  = document.getElementById('rg_lname').value.trim();
+  const email     = document.getElementById('rg_email').value.trim();
+  const password  = document.getElementById('rg_pass').value;
+  const btn       = document.getElementById('btnRegister');
+
+  btn.disabled = true; btn.textContent = 'Creating account…';
+  hideBanner('rg_banner');
+
+  try {
+    const data = await apiFetch('/Auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ firstName, lastName, email, password })
+    });
+    const token = data?.token || data?.accessToken || (typeof data === 'string' ? data : null);
+    if (!token) throw new Error('Registration succeeded but no token received. Please sign in.');
+    Auth.token = token;
+    window.location.href = 'categories.html';
+  } catch (err) {
+    const fieldMap = {
+      FirstName: 'rg_fname', firstname: 'rg_fname',
+      LastName: 'rg_lname', lastname: 'rg_lname',
+      Email: 'rg_email', email: 'rg_email',
+      Password: 'rg_pass', password: 'rg_pass',
+      UserName: 'rg_email', username: 'rg_email'
+    };
+
+    if (err.fieldErrors && Object.keys(err.fieldErrors).length) {
+      showFieldErrors(err.fieldErrors, fieldMap);
+      document.getElementById('pwRequirements').style.display = '';
+    }
+
+    const msg = err.message || '';
+    if (/email.*taken|already.*exist|duplicate/i.test(msg)) {
+      setFieldError('rg_email', 'This email is already registered. Please sign in instead.');
+    }
+
+    showBanner('rg_banner', err.message || 'Registration failed. Please fix the errors above.');
+    btn.disabled = false; btn.textContent = 'Create Account';
+  }
+}
+
+/* ── Enter key support ── */
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  if (document.getElementById('formLogin').style.display !== 'none') doLogin();
+  else doRegister();
+});
+
+/* ── Clear error on input ── */
+document.addEventListener('input', e => {
+  if (e.target.classList.contains('form-control')) clearFieldError(e.target.id);
+}, true);
+</script>
+</body>
+</html>

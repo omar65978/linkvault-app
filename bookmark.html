@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>LinkVault — Bookmark Detail</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"/>
+<link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+<div id="nb"></div>
+
+<div class="page-wrap">
+  <a href="bookmarks.html" class="back-link">← Back to Bookmarks</a>
+  <div id="detailWrap"></div>
+
+  <!-- Notes section -->
+  <div id="notesSection" style="display:none">
+    <div class="page-hd" style="margin-bottom:1rem">
+      <h2 style="font-size:1.1rem;font-weight:700">
+        Annotation Notes <span class="cnt-badge" id="noteCnt">0</span>
+      </h2>
+      <button class="btn btn-primary btn-sm" onclick="openAddNote()">+ Add Note</button>
+    </div>
+    <div id="notesList"></div>
+  </div>
+</div>
+
+<!-- Add Note Modal -->
+<div class="modal fade" id="noteModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Add Annotation Note</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label" for="n_content">Content <span style="color:var(--danger)">*</span></label>
+          <textarea class="form-control" id="n_content" rows="4" placeholder="Write your annotation…"></textarea>
+        </div>
+        <div id="n_banner" class="field-error" style="display:none;padding:8px 10px;background:rgba(242,97,85,.08);border:1px solid rgba(242,97,85,.2);border-radius:var(--r-sm)"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-primary" id="btnNote" onclick="saveNote()">Add Note</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/api.js"></script>
+<script>
+if (!requireAuth()) throw '';
+document.getElementById('nb').innerHTML = renderNavbar('bookmarks.html');
+applyTheme();
+
+const qs     = new URLSearchParams(location.search);
+const BK_ID  = parseInt(qs.get('id'));
+if (!BK_ID) { window.location.href = 'bookmarks.html'; throw ''; }
+
+let bk = null, notes = [], noteModal;
+
+document.addEventListener('DOMContentLoaded', () => {
+  noteModal = new bootstrap.Modal(document.getElementById('noteModal'));
+  loadBookmark();
+});
+
+/* ── Load bookmark detail ── */
+async function loadBookmark() {
+  document.getElementById('detailWrap').innerHTML = spinnerHTML();
+  try {
+    bk = await apiFetch(`/Bookmarks/${BK_ID}`);
+    renderDetail();
+    document.getElementById('notesSection').style.display = '';
+    loadNotes();
+  } catch(e) {
+    document.getElementById('detailWrap').innerHTML =
+      `<div class="empty-state"><p style="color:var(--danger)">${esc(e.message)}</p></div>`;
+  }
+}
+
+function renderDetail() {
+  document.title = `LinkVault — ${bk.title}`;
+  const cat = bk.categoryName || '—';
+  document.getElementById('detailWrap').innerHTML = `
+    <div class="detail-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1.3rem;gap:1rem">
+        <h1 style="font-size:1.3rem;font-weight:700;letter-spacing:-.3px;line-height:1.3">${esc(bk.title)}</h1>
+        <div style="display:flex;gap:6px;flex-shrink:0">
+          <button class="tog${bk.isFavorite?' on':''}" onclick="togFav()" style="font-size:1.35rem" title="Toggle favorite">
+            ${bk.isFavorite ? '★' : '☆'}
+          </button>
+          <button class="tog${bk.isArchived?' on':''}" onclick="togArch()" style="font-size:1.15rem" title="Toggle archived">
+            ${bk.isArchived ? '📦' : '📂'}
+          </button>
+        </div>
+      </div>
+
+      <div class="dl-row">
+        <span class="dl-lbl">URL</span>
+        <span class="dl-val">
+          <a href="${esc(bk.url)}" target="_blank" rel="noopener"
+             style="color:var(--primary);font-family:var(--mono);font-size:.82rem;word-break:break-all">
+            ${esc(bk.url)}
+          </a>
+        </span>
+      </div>
+      <div class="dl-row">
+        <span class="dl-lbl">Category</span>
+        <span class="dl-val"><span class="badge-lv b-blue">${esc(cat)}</span></span>
+      </div>
+      <div class="dl-row">
+        <span class="dl-lbl">Favorite</span>
+        <span class="dl-val">
+          ${bk.isFavorite
+            ? '<span class="badge-lv b-yellow">★ Favorited</span>'
+            : '<span class="badge-lv b-muted">Not favorited</span>'}
+        </span>
+      </div>
+      <div class="dl-row">
+        <span class="dl-lbl">Archived</span>
+        <span class="dl-val">
+          ${bk.isArchived
+            ? '<span class="badge-lv b-muted">📦 Archived</span>'
+            : '<span class="badge-lv b-green">Active</span>'}
+        </span>
+      </div>
+      <div class="dl-row" style="margin-bottom:0">
+        <span class="dl-lbl">Created</span>
+        <span class="dl-val" style="font-family:var(--mono);font-size:.8rem;color:var(--text-dim)">${fmtDate(bk.createdAt)}</span>
+      </div>
+    </div>`;
+}
+
+/* ── Notes ── */
+async function loadNotes() {
+  document.getElementById('notesList').innerHTML = spinnerHTML();
+  try {
+    notes = await apiFetch(`/Bookmarks/${BK_ID}/notes`);
+    renderNotes();
+  } catch(e) {
+    document.getElementById('notesList').innerHTML =
+      `<p style="color:var(--danger);font-size:.85rem">${esc(e.message)}</p>`;
+  }
+}
+
+function renderNotes() {
+  document.getElementById('noteCnt').textContent = notes.length;
+  if (!notes.length) {
+    document.getElementById('notesList').innerHTML =
+      emptyHTML('◈','No annotations yet','Add a note to this bookmark.');
+    return;
+  }
+  document.getElementById('notesList').innerHTML = notes.map(n => `
+    <div class="note-card">
+      <div style="flex:1">
+        <div class="note-body">${esc(n.content)}</div>
+        <div class="note-meta mt-1">${fmtDate(n.createdAt)}</div>
+      </div>
+      <button class="btn btn-ghost-danger btn-xs" onclick="delNote(${n.id})" title="Delete note">✕</button>
+    </div>`).join('');
+}
+
+function openAddNote() {
+  document.getElementById('n_content').value = '';
+  document.getElementById('n_banner').style.display = 'none';
+  clearAllErrors(document.getElementById('noteModal'));
+  noteModal.show();
+}
+
+async function saveNote() {
+  clearAllErrors(document.getElementById('noteModal'));
+  document.getElementById('n_banner').style.display = 'none';
+
+  const content = document.getElementById('n_content').value.trim();
+  if (!content) { setFieldError('n_content','Note content is required.'); return; }
+
+  const btn = document.getElementById('btnNote');
+  btn.disabled = true;
+  try {
+    await apiFetch(`/Bookmarks/${BK_ID}/notes`, {
+      method:'POST', body:JSON.stringify({ content })
+    });
+    showToast('Note added.');
+    noteModal.hide();
+    loadNotes();
+  } catch(e) {
+    if (e.fieldErrors) showFieldErrors(e.fieldErrors, { Content:'n_content', content:'n_content' });
+    const b = document.getElementById('n_banner');
+    b.textContent = e.message; b.style.display = '';
+  } finally { btn.disabled = false; }
+}
+
+async function delNote(noteId) {
+  if (!confirm('Delete this note?')) return;
+  try {
+    await apiFetch(`/Bookmarks/${BK_ID}/notes/${noteId}`, { method:'DELETE' });
+    showToast('Note deleted.');
+    loadNotes();
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+/* ── Toggle favorite / archive ── */
+async function togFav() {
+  try {
+    await apiFetch(`/Bookmarks/${BK_ID}/favorite`, { method:'PATCH' });
+    bk.isFavorite = !bk.isFavorite;
+    renderDetail();
+    showToast(bk.isFavorite ? 'Added to favorites.' : 'Removed from favorites.');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function togArch() {
+  try {
+    await apiFetch(`/Bookmarks/${BK_ID}/archive`, { method:'PATCH' });
+    bk.isArchived = !bk.isArchived;
+    renderDetail();
+    showToast(bk.isArchived ? 'Bookmark archived.' : 'Bookmark unarchived.');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+document.addEventListener('input', e => {
+  if (e.target.classList.contains('form-control')) clearFieldError(e.target.id);
+}, true);
+</script>
+</body>
+</html>
