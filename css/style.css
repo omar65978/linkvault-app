@@ -185,7 +185,10 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
   .page-wrap{padding:1.1rem .9rem}
   .filter-bar{flex-direction:column}
   .fg .form-control,.fg .form-select{min-width:100%}
-  .lv-table th:nth-child(n+5),.lv-table td:nth-child(n+5){display:none}
+  /* Keep every column reachable — the card scrolls sideways instead of
+     hiding the row actions (which used to make edit/delete untappable). */
+  .card-lv{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .lv-table{min-width:660px}
   .url-link{max-width:120px}
 }
 
@@ -194,4 +197,216 @@ body.light{
   --bg:#f4f5f9;--bg-card:#fff;--bg-input:#eef0f6;--bg-hover:#e8ebf3;
   --border:#d8dbe8;--text:#181b27;--text-dim:#55607a;--text-muted:#8c94ae;
   --primary-glow:rgba(61,111,232,.09);
+}
+
+
+/* ===================================================================== */
+/*  LinkVault — layer 2: shared components moved out of inline <style>,   */
+/*  Arabic typography, and full RTL support.                              */
+/* ===================================================================== */
+
+/* ---- Arabic webfont (loaded only when it is actually needed) --------- */
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --font-ar: 'Cairo', 'Segoe UI', Tahoma, 'Noto Sans Arabic', system-ui, sans-serif;
+  --danger-bg:   rgba(242,97,85,.08);
+  --danger-line: rgba(242,97,85,.22);
+}
+
+html[lang="ar"] body,
+html[lang="ar"] .btn,
+html[lang="ar"] .form-control,
+html[lang="ar"] .form-select,
+html[lang="ar"] .tab-b,
+html[lang="ar"] .user-chip { font-family: var(--font-ar); }
+
+/* Arabic reads better slightly larger and looser than Inter at 14.5px. */
+html[lang="ar"] body { font-size: 15px; line-height: 1.85; }
+html[lang="ar"] .lv-table td,
+html[lang="ar"] .note-body { line-height: 1.8; }
+/* Uppercase + letter-spacing are meaningless for Arabic script. */
+html[lang="ar"] .form-label,
+html[lang="ar"] .fg label,
+html[lang="ar"] .dl-lbl,
+html[lang="ar"] .lv-table th,
+html[lang="ar"] .pw-reqs-title { text-transform: none; letter-spacing: 0; }
+html[lang="ar"] .badge-lv,
+html[lang="ar"] .user-chip,
+html[lang="ar"] .cnt-badge { letter-spacing: 0; }
+/* URLs, dates and mono snippets stay LTR even inside an RTL page. */
+html[lang="ar"] .url-link,
+html[lang="ar"] .detail-url,
+html[lang="ar"] .date-cell,
+html[lang="ar"] .note-meta,
+html[lang="ar"] .user-chip { direction: ltr; unicode-bidi: isolate; }
+html[lang="ar"] .date-cell { text-align: start; }
+
+
+/* ---- navbar bits ----------------------------------------------------- */
+.nav-main { margin-inline-end: auto; margin-inline-start: 1rem; }
+.nav-side { display: flex; align-items: center; gap: .5rem; }
+.nav-ico { opacity: .6; margin-inline-end: 4px; }
+.btn-lang { font-weight: 700; font-size: .74rem; letter-spacing: .3px; min-width: 42px; }
+html[lang="ar"] .btn-lang { font-family: var(--font-ar); }
+.demo-badge { margin-inline-end: .25rem; }
+
+
+/* ---- table / cell utilities ------------------------------------------ */
+.lv-table caption { caption-side: top; }
+.cell-title { font-weight: 500; margin-bottom: 2px; }
+.cell-preview { max-width: 260px; color: var(--text-dim); font-size: .83rem; }
+.dim { color: var(--text-dim); }
+.date-cell { font-family: var(--mono); font-size: .76rem; color: var(--text-muted); white-space: nowrap; }
+.cat-badge { margin-inline-end: .25rem; }
+.pin-flag { font-size: .78rem; }
+.text-danger-lv { color: var(--danger); }
+
+
+/* ---- forms ----------------------------------------------------------- */
+.req { color: var(--danger); margin-inline-start: 2px; }
+.form-row { margin-bottom: .9rem; }
+.form-note { font-size: .76rem; color: var(--text-muted); margin-top: 5px; }
+.name-row { display: grid; grid-template-columns: 1fr 1fr; gap: .85rem; }
+.pw-field { position: relative; }
+.pw-field .form-control { padding-inline-end: 40px; }
+.pw-toggle {
+  position: absolute; inset-inline-end: 10px; top: 50%; transform: translateY(-50%);
+  background: none; border: none; cursor: pointer; color: var(--text-muted);
+  font-size: .85rem; padding: 2px 4px; transition: color var(--t);
+}
+.pw-toggle:hover { color: var(--text); }
+.form-banner {
+  font-size: .83rem; padding: 8px 11px; margin-bottom: .9rem;
+  background: var(--danger-bg); border: 1px solid var(--danger-line);
+  border-radius: var(--r-sm); color: var(--danger);
+  display: flex; align-items: flex-start; gap: 6px;
+}
+.form-banner::before { content: '⚠'; font-size: .78rem; line-height: 1.5; }
+
+.pw-reqs {
+  margin-bottom: .85rem; padding: 9px 12px;
+  background: var(--bg-input); border-radius: var(--r-sm); border: 1px solid var(--border);
+}
+.pw-reqs-title {
+  font-size: .76rem; font-weight: 600; color: var(--text-dim);
+  margin-bottom: 5px; text-transform: uppercase; letter-spacing: .4px;
+}
+.pw-reqs ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 2px; }
+.pw-req { font-size: .78rem; color: var(--text-muted); padding: 1px 0; }
+.pw-req::before { content: '✕ '; color: var(--danger); }
+.pw-req.ok { color: var(--success); }
+.pw-req.ok::before { content: '✓ '; color: var(--success); }
+
+
+/* ---- filters --------------------------------------------------------- */
+.fg-grow { flex: 1 1 220px; }
+.filter-actions { display: flex; gap: .5rem; align-items: flex-end; }
+.fcheck { padding-block-start: 18px; }
+
+
+/* ---- detail page ----------------------------------------------------- */
+.detail-head {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  margin-bottom: 1.3rem; gap: 1rem;
+}
+.detail-title { font-size: 1.3rem; font-weight: 700; letter-spacing: -.3px; line-height: 1.3; }
+html[lang="ar"] .detail-title { letter-spacing: 0; line-height: 1.6; }
+.detail-tools { display: flex; gap: 6px; flex-shrink: 0; }
+.detail-url { color: var(--primary); font-family: var(--mono); font-size: .82rem; word-break: break-all; }
+.dl-row-last { margin-bottom: 0; }
+.section-title { font-size: 1.1rem; font-weight: 700; }
+.page-hd-sub { margin-bottom: 1rem; }
+.note-main { flex: 1; min-width: 0; }
+
+
+/* ---- login page ------------------------------------------------------ */
+.login-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.login-tools { display: flex; gap: .35rem; flex-shrink: 0; }
+.login-logo { margin-bottom: 0; }
+.demo-card {
+  margin-top: 1.5rem; padding: .9rem 1rem;
+  background: var(--bg-input); border: 1px dashed var(--border); border-radius: var(--r);
+}
+.demo-card p { font-size: .79rem; color: var(--text-muted); margin: .4rem 0 .75rem; line-height: 1.6; }
+.demo-head { display: flex; align-items: center; gap: .45rem; font-size: .84rem; color: var(--text-dim); }
+.demo-ico { color: var(--accent); }
+
+
+/* ---- boot splash (index.html) ---------------------------------------- */
+.boot-splash {
+  min-height: 100vh; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: .9rem; background: var(--bg);
+}
+.boot-logo { font-size: 1.8rem; }
+.boot-msg { color: var(--text-muted); font-size: .85rem; }
+.boot-msg a { color: var(--primary); }
+
+
+/* ---- confirm dialog -------------------------------------------------- */
+.confirm-icon { font-size: 1.5rem; color: var(--warning); margin-bottom: .35rem; }
+.confirm-msg { font-size: .86rem; color: var(--text-dim); margin: .45rem 0 0; white-space: pre-line; }
+#lvConfirm .modal-title { font-size: 1rem; }
+
+
+.toast-lv.is-out { animation: toastOut .28s ease forwards; }
+
+
+/* ---- spinner label --------------------------------------------------- */
+.spinner-text { color: var(--text-muted); font-size: .8rem; }
+
+
+/* ===================================================================== */
+/*  RTL                                                                   */
+/*  Bootstrap's RTL build already flips its own utilities; these rules     */
+/*  cover the hand-written components.                                    */
+/* ===================================================================== */
+
+/* toasts slide in from whichever edge is "outside" */
+[dir="rtl"] .toast-wrap { right: auto; left: 1.25rem; }
+[dir="rtl"] .toast-lv { flex-direction: row-reverse; }
+@keyframes toastInRtl { from { transform: translateX(-110%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+@keyframes toastOutRtl { to { transform: translateX(-110%); opacity: 0; } }
+[dir="rtl"] .toast-lv { animation-name: toastInRtl; }
+[dir="rtl"] .toast-lv.is-out { animation: toastOutRtl .28s ease forwards; }
+
+/* the "back to list" arrow must point the other way */
+[dir="rtl"] .back-arrow { display: inline-block; transform: scaleX(-1); }
+
+/* counter badge sits after the title in both directions */
+.cnt-badge { margin-inline-start: 7px; margin-inline-end: 0; }
+
+/* action column: keep the buttons visually grouped at the row's end */
+.act-col { text-align: end; }
+.act-col .btn { margin-inline: 2px; }
+
+/* form errors and hints follow the text direction */
+.field-error { justify-content: flex-start; }
+
+/* the navbar toggler icon is a light-on-dark sprite in both directions */
+.navbar-toggler { border-color: var(--border); }
+
+/* mirrored shadows keep the depth cue on the correct side */
+[dir="rtl"] .toast-lv,
+[dir="rtl"] .login-card,
+[dir="rtl"] .modal-content,
+[dir="rtl"] .detail-card,
+[dir="rtl"] .card-lv { box-shadow: 0 8px 32px rgba(0,0,0,.45); }
+
+
+/* ---- small screens --------------------------------------------------- */
+@media (max-width: 992px) {
+  .nav-main { margin-inline: 0 0; }
+  .nav-side { margin-block-start: .6rem; padding-block-start: .6rem; border-top: 1px solid var(--border); }
+}
+@media (max-width: 768px) {
+  .name-row { grid-template-columns: 1fr; }
+  .detail-head { flex-direction: column; gap: .6rem; }
+  .detail-tools { align-self: flex-start; }
+  .dl-row { flex-direction: column; gap: .15rem; }
+  .dl-lbl { min-width: 0; }
+  .cell-preview { max-width: 160px; }
+  .filter-actions { width: 100%; }
+  .filter-actions .btn { flex: 1; justify-content: center; }
+  .fcheck { padding-block-start: 0; }
 }

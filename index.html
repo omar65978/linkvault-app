@@ -1,14 +1,39 @@
 <!DOCTYPE html>
-<html lang="ar">
+<html lang="en" dir="ltr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LinkVault</title>
-    <script>
-        window.location.href = "login.html";
-    </script>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title data-i18n="app.name">LinkVault</title>
+
+<script src="js/i18n.js"></script>
+<link rel="stylesheet" href="css/style.css"/>
 </head>
 <body>
-    <p style="text-align: center; margin-top: 50px;">جاري الانتقال إلى صفحة تسجيل الدخول...</p>
+
+<div class="boot-splash">
+  <div class="login-logo boot-logo">Link<span>Vault</span></div>
+  <div class="spinner-lv" role="progressbar" aria-label="Loading"></div>
+  <p class="boot-msg" data-i18n="index.redirecting">Taking you to your vault…</p>
+  <noscript>
+    <p class="boot-msg">
+      <a href="login.html" data-i18n="auth.signIn">Sign In</a>
+    </p>
+  </noscript>
+</div>
+
+<script src="js/mock.js"></script>
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script>
+  // Single source of truth for "where do we land": signed-in users go to their
+  // categories, everyone else to the sign-in page.
+  (function () {
+    if (Auth.isLoggedIn() && !Auth.isExpired()) {
+      window.location.replace('categories.html');
+    } else {
+      window.location.replace('login.html');
+    }
+  })();
+</script>
 </body>
 </html>

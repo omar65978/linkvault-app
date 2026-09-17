@@ -1,202 +1,292 @@
+/**
+ * api.js — transport & session layer for LinkVault.
+ *
+ * Responsibilities (and nothing else):
+ *   • resolve the API base URL (config file → localStorage → default)
+ *   • attach/inspect the JWT, redirect on 401 with a return URL
+ *   • normalise every failure into `Error` + `.fieldErrors`
+ *   • optionally short-circuit to the in-browser demo backend (js/mock.js)
+ *
+ * Presentation lives in js/ui.js, strings live in js/i18n.js.
+ */
+(function (global) {
+  'use strict';
 
-const BASE = 'http://linkvaultapi.runasp.net/api';
+  /* --------------------------------------------------------------------- */
+  /*  Configuration                                                         */
+  /* --------------------------------------------------------------------- */
 
-const Auth = {
-  get token()   { return localStorage.getItem('lv_token'); },
-  set token(v)  { localStorage.setItem('lv_token', v); },
-  clear()       { localStorage.removeItem('lv_token'); },
-  isLoggedIn()  { return !!this.token; },
-  get user() {
-    const t = this.token;
-    if (!t) return null;
+  var DEFAULT_BASE = 'http://linkvaultapi.runasp.net/api';
+
+  /**
+   * Precedence:
+   *   1. localStorage['lv_api_base']  — handy for pointing at a local backend
+   *   2. window.LINKVAULT_CONFIG.apiBase (see js/config.js, optional)
+   *   3. DEFAULT_BASE
+   */
+  function resolveBase() {
     try {
-      const p = JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
-      const email = p['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress']
-                 || p['email'] || p['Email'] || '';
-      const name  = p['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name']
-                 || p['name'] || p['Name'] || '';
-      return { email, name };
-    } catch { return null; }
+      var stored = global.localStorage.getItem('lv_api_base');
+      if (stored) return stripTrailingSlash(stored);
+    } catch (e) { /* storage blocked */ }
+    var cfg = global.LINKVAULT_CONFIG || {};
+    return stripTrailingSlash(cfg.apiBase || DEFAULT_BASE);
   }
-};
 
+  function stripTrailingSlash(s) { return String(s).replace(/\/+$/, ''); }
 
-function parseApiError(data, status) {
-  if (!data) return { summary: `Request failed (${status})`, fieldErrors: {} };
+  function tr(key, vars) {
+    return global.I18N && global.t ? global.t(key, vars) : String(key);
+  }
 
-  if (typeof data === 'string') return { summary: data, fieldErrors: {} };
+  /* --------------------------------------------------------------------- */
+  /*  Session                                                               */
+  /* --------------------------------------------------------------------- */
 
-  const fieldErrors = {};
+  var TOKEN_KEY = 'lv_token';
 
-  if (data.errors && typeof data.errors === 'object') {
-    const msgs = [];
-    for (const [field, errs] of Object.entries(data.errors)) {
-      const arr = Array.isArray(errs) ? errs : [String(errs)];
-      const key = field === '$' ? '_' : field;
-      fieldErrors[key] = arr;
-      msgs.push(...arr);
+  var Auth = {
+    get token() {
+      try { return global.localStorage.getItem(TOKEN_KEY); } catch (e) { return null; }
+    },
+    set token(v) {
+      try { global.localStorage.setItem(TOKEN_KEY, v); } catch (e) { /* ignore */ }
+    },
+    clear: function () {
+      try { global.localStorage.removeItem(TOKEN_KEY); } catch (e) { /* ignore */ }
+    },
+    isLoggedIn: function () { return !!this.token; },
+
+    /** Decode the JWT payload without verifying it (display purposes only). */
+    get user() {
+      var tk = this.token;
+      if (!tk) return null;
+      try {
+        var part = tk.split('.')[1];
+        if (!part) return null;
+        var json = part.replace(/-/g, '+').replace(/_/g, '/');
+        while (json.length % 4) json += '=';
+        var payload = JSON.parse(decodeURIComponent(escape(global.atob(json))));
+        var email = payload['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress']
+          || payload.email || payload.Email || '';
+        var name = payload['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name']
+          || payload.name || payload.Name || '';
+        var exp = payload.exp ? Number(payload.exp) * 1000 : null;
+        return { email: email, name: name, expiresAt: exp };
+      } catch (e) { return null; }
+    },
+
+    /** True when we can prove the token is still unexpired. */
+    isExpired: function () {
+      var u = this.user;
+      return !!(u && u.expiresAt && u.expiresAt < Date.now());
     }
-    const summary = msgs.length ? msgs.join(' • ') : (data.title || 'Validation failed.');
-    return { summary, fieldErrors };
+  };
+
+  /* --------------------------------------------------------------------- */
+  /*  Redirect helpers                                                      */
+  /* --------------------------------------------------------------------- */
+
+  /** Preserve where the user was so login can send them back. */
+  function loginUrl() {
+    var here = global.location.pathname.split('/').pop() || '';
+    var qs = global.location.search || '';
+    if (!here || here === 'login.html' || here === 'index.html') return 'login.html';
+    return 'login.html?returnUrl=' + encodeURIComponent(here + qs);
   }
 
-  const summary = data.message || data.title || data.error
-    || (Array.isArray(data) ? data.join(', ') : null)
-    || `Error ${status}`;
-
-  return { summary, fieldErrors };
-}
-
-async function apiFetch(path, opts = {}) {
-  const headers = { 'Content-Type': 'application/json' };
-  if (Auth.token) headers['Authorization'] = 'Bearer ' + Auth.token;
-
-  let res;
-  try {
-    res = await fetch(BASE + path, { ...opts, headers: { ...headers, ...(opts.headers || {}) } });
-  } catch {
-    throw Object.assign(new Error('Network error — check your connection.'), { fieldErrors: {} });
+  function requireAuth() {
+    if (!Auth.isLoggedIn() || Auth.isExpired()) {
+      if (Auth.isExpired()) Auth.clear();
+      global.location.replace(loginUrl());
+      return false;
+    }
+    return true;
   }
 
-  if (res.status === 401) {
-    Auth.clear();
-    window.location.href = 'login.html';
-    throw new Error('Session expired.');
+  function redirectIfAuth() {
+    if (Auth.isLoggedIn() && !Auth.isExpired()) {
+      var params = new URLSearchParams(global.location.search);
+      var back = params.get('returnUrl');
+      // Only allow same-origin relative targets — no open redirects.
+      if (back && /^[^/\\][^\s]*\.html/.test(back) && !/^(https?:)?\/\//i.test(back)) {
+        global.location.replace(back);
+        return;
+      }
+      global.location.replace('categories.html');
+    }
   }
 
-  if (res.status === 204) return null;
+  /* --------------------------------------------------------------------- */
+  /*  Error normalisation                                                   */
+  /* --------------------------------------------------------------------- */
 
-  let data = null;
-  try { data = await res.json(); } catch { /* no body */ }
+  /**
+   * ASP.NET returns ProblemDetails (`errors`, `title`) or a plain message.
+   * Everything is flattened into { summary, fieldErrors }.
+   */
+  function parseApiError(data, status) {
+    if (!data) return { summary: tr('api.requestFailed', { status: status }), fieldErrors: {} };
+    if (typeof data === 'string') return { summary: data, fieldErrors: {} };
 
-  if (!res.ok) {
-    const { summary, fieldErrors } = parseApiError(data, res.status);
-    throw Object.assign(new Error(summary), { fieldErrors });
+    var fieldErrors = {};
+
+    if (data.errors && typeof data.errors === 'object') {
+      var msgs = [];
+      Object.keys(data.errors).forEach(function (field) {
+        var errs = data.errors[field];
+        var arr = Array.isArray(errs) ? errs : [String(errs)];
+        var key = field === '$' ? '_' : field;
+        fieldErrors[key] = arr;
+        msgs = msgs.concat(arr);
+      });
+      return {
+        summary: msgs.length ? msgs.join(' • ') : (data.title || tr('api.validationFailed')),
+        fieldErrors: fieldErrors
+      };
+    }
+
+    var summary = data.message || data.title || data.error
+      || (Array.isArray(data) ? data.join(', ') : null)
+      || tr('api.error', { status: status });
+
+    return { summary: summary, fieldErrors: fieldErrors };
   }
 
-  return data;
-}
-
-function requireAuth() {
-  if (!Auth.isLoggedIn()) { window.location.href = 'login.html'; return false; }
-  return true;
-}
-function redirectIfAuth() {
-  if (Auth.isLoggedIn()) window.location.href = 'categories.html';
-}
-
-(function initToasts() {
-  const wrap = document.createElement('div');
-  wrap.className = 'toast-wrap';
-  document.body.appendChild(wrap);
-  window._toastWrap = wrap;
-})();
-
-function showToast(msg, type = 'success', dur = 3500) {
-  const icons = { success: '✓', error: '✕', warning: '⚠' };
-  const el = document.createElement('div');
-  el.className = `toast-lv ${type}`;
-  el.textContent = (icons[type] || '') + '  ' + msg;
-  _toastWrap.appendChild(el);
-  setTimeout(() => {
-    el.style.animation = 'toastOut .28s ease forwards';
-    setTimeout(() => el.remove(), 280);
-  }, dur);
-}
-
-
-function setFieldError(inputId, msg) {
-  const inp = document.getElementById(inputId);
-  if (!inp) return;
-  inp.classList.add('is-invalid');
-  let err = inp.parentElement.querySelector('.field-error');
-  if (!err) { err = document.createElement('div'); err.className = 'field-error'; inp.after(err); }
-  err.textContent = msg;
-  err.style.display = '';
-}
-
-function clearFieldError(inputId) {
-  const inp = document.getElementById(inputId);
-  if (!inp) return;
-  inp.classList.remove('is-invalid');
-  const err = inp.parentElement?.querySelector('.field-error');
-  if (err) err.style.display = 'none';
-}
-
-function clearAllErrors(scope = document) {
-  scope.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
-  scope.querySelectorAll('.field-error').forEach(el => { el.style.display = 'none'; el.textContent = ''; });
-}
-
-function showFieldErrors(fieldErrors, fieldMap) {
-  for (const [apiField, msgs] of Object.entries(fieldErrors)) {
-    const inputId = fieldMap[apiField] || fieldMap[apiField.toLowerCase()];
-    if (inputId) setFieldError(inputId, Array.isArray(msgs) ? msgs[0] : msgs);
+  /** Attach `.fieldErrors` + `.status` to an Error so callers can branch. */
+  function apiError(message, extra) {
+    var e = new Error(message);
+    e.fieldErrors = (extra && extra.fieldErrors) || {};
+    e.status = (extra && extra.status) || 0;
+    return e;
   }
-}
 
-function renderNavbar(active) {
-  const u = Auth.user;
-  const links = [
-    ['categories.html', '⊞', 'Categories'],
-    ['bookmarks.html',  '⊕', 'Bookmarks'],
-    ['notes.html',      '◈', 'Notes']
-  ].map(([href, icon, label]) =>
-    `<li class="nav-item">
-       <a href="${href}" class="nav-link${active===href?' active':''}">
-         <span style="opacity:.65;margin-right:4px">${icon}</span>${label}
-       </a>
-     </li>`
-  ).join('');
+  /* --------------------------------------------------------------------- */
+  /*  Fetch                                                                 */
+  /* --------------------------------------------------------------------- */
 
-  return `
-  <nav class="navbar navbar-expand-lg">
-    <div class="container-fluid">
-      <a class="navbar-brand" href="categories.html">Link<span>Vault</span></a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nm"
-        style="border-color:var(--border);filter:invert(1)">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-      <div class="collapse navbar-collapse" id="nm">
-        <ul class="navbar-nav me-auto ms-3">${links}</ul>
-        <div class="d-flex align-items-center gap-2">
-          <button class="btn-theme" onclick="toggleTheme()">🌙</button>
-          <span class="user-chip">${esc(u?.email || '')}</span>
-          <button class="btn btn-logout" onclick="doLogout()">Sign out</button>
-        </div>
-      </div>
-    </div>
-  </nav>`;
-}
-
-function doLogout() { Auth.clear(); window.location.href = 'login.html'; }
-
-function toggleTheme() {
-  const on = document.body.classList.toggle('light');
-  localStorage.setItem('lv_theme', on ? 'light' : 'dark');
-  document.querySelectorAll('.btn-theme').forEach(b => b.textContent = on ? '☀️' : '🌙');
-}
-function applyTheme() {
-  if (localStorage.getItem('lv_theme') === 'light') {
-    document.body.classList.add('light');
-    setTimeout(() => document.querySelectorAll('.btn-theme').forEach(b => b.textContent = '☀️'), 0);
+  function mockActive() {
+    return !!(global.Mock && global.Mock.enabled());
   }
-}
 
-function esc(s) {
-  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
-function fmtDate(iso) {
-  if (!iso) return '—';
-  return new Date(iso).toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' });
-}
-function spinnerHTML() {
-  return `<div class="spinner-wrap"><div class="spinner-lv"></div>
-          <p style="color:var(--text-muted);font-size:.8rem">Loading…</p></div>`;
-}
-function emptyHTML(icon, title, sub = '') {
-  return `<div class="empty-state">
-    <div class="empty-icon">${icon}</div>
-    <h6>${title}</h6>${sub ? `<p>${sub}</p>` : ''}
-  </div>`;
-}
+  /**
+   * @param {string} path  e.g. '/Bookmarks/12'
+   * @param {object} opts  standard fetch options (body must be a JSON string)
+   */
+  function apiFetch(path, opts) {
+    opts = opts || {};
+
+    if (mockActive()) return global.Mock.handle(path, opts);
+
+    var headers = { 'Content-Type': 'application/json' };
+    if (Auth.token) headers.Authorization = 'Bearer ' + Auth.token;
+    Object.keys(opts.headers || {}).forEach(function (k) { headers[k] = opts.headers[k]; });
+
+    var init = {
+      method: opts.method || 'GET',
+      headers: headers,
+      body: opts.body
+    };
+
+    return global.fetch(resolveBase() + path, init)
+      .catch(function () {
+        throw apiError(tr('api.networkError'));
+      })
+      .then(function (res) {
+        if (res.status === 401) {
+          Auth.clear();
+          global.location.replace(loginUrl());
+          throw apiError(tr('api.sessionExpired'), { status: 401 });
+        }
+        if (res.status === 204) return null;
+
+        return res.text().then(function (raw) {
+          var data = null;
+          if (raw) {
+            try { data = JSON.parse(raw); } catch (e) { data = raw; }
+          }
+          if (!res.ok) {
+            var parsed = parseApiError(data, res.status);
+            throw apiError(parsed.summary, { fieldErrors: parsed.fieldErrors, status: res.status });
+          }
+          return data;
+        });
+      });
+  }
+
+  /* --------------------------------------------------------------------- */
+  /*  Resource shortcuts — one place to change if the API surface moves      */
+  /* --------------------------------------------------------------------- */
+
+  function j(body) { return JSON.stringify(body); }
+
+  var API = {
+    login: function (email, password) { return apiFetch('/Auth/login', { method: 'POST', body: j({ email: email, password: password }) }); },
+    register: function (payload) { return apiFetch('/Auth/register', { method: 'POST', body: j(payload) }); },
+
+    categories: {
+      list: function () { return apiFetch('/Categories'); },
+      create: function (payload) { return apiFetch('/Categories', { method: 'POST', body: j(payload) }); },
+      update: function (id, payload) { return apiFetch('/Categories/' + id, { method: 'PUT', body: j(payload) }); },
+      remove: function (id) { return apiFetch('/Categories/' + id, { method: 'DELETE' }); }
+    },
+
+    bookmarks: {
+      list: function (params) { return apiFetch('/Bookmarks' + query(params)); },
+      get: function (id) { return apiFetch('/Bookmarks/' + id); },
+      create: function (payload) { return apiFetch('/Bookmarks', { method: 'POST', body: j(payload) }); },
+      update: function (id, payload) { return apiFetch('/Bookmarks/' + id, { method: 'PUT', body: j(payload) }); },
+      remove: function (id) { return apiFetch('/Bookmarks/' + id, { method: 'DELETE' }); },
+      toggleFavorite: function (id) { return apiFetch('/Bookmarks/' + id + '/favorite', { method: 'PATCH' }); },
+      toggleArchived: function (id) { return apiFetch('/Bookmarks/' + id + '/archive', { method: 'PATCH' }); },
+      notes: function (id) { return apiFetch('/Bookmarks/' + id + '/notes'); },
+      addNote: function (id, content) { return apiFetch('/Bookmarks/' + id + '/notes', { method: 'POST', body: j({ content: content }) }); },
+      removeNote: function (id, noteId) { return apiFetch('/Bookmarks/' + id + '/notes/' + noteId, { method: 'DELETE' }); }
+    },
+
+    notes: {
+      list: function (params) { return apiFetch('/Notes' + query(params)); },
+      create: function (payload) { return apiFetch('/Notes', { method: 'POST', body: j(payload) }); },
+      update: function (id, payload) { return apiFetch('/Notes/' + id, { method: 'PUT', body: j(payload) }); },
+      remove: function (id) { return apiFetch('/Notes/' + id, { method: 'DELETE' }); },
+      togglePin: function (id) { return apiFetch('/Notes/' + id + '/pin', { method: 'PATCH' }); }
+    }
+  };
+
+  function query(params) {
+    if (!params) return '';
+    var sp = params instanceof URLSearchParams ? params : new URLSearchParams(params);
+    var s = sp.toString();
+    return s ? '?' + s : '';
+  }
+
+  /** Pull a JWT out of whichever shape the auth endpoint returns. */
+  function extractToken(data) {
+    if (!data) return null;
+    if (typeof data === 'string') return data;
+    return data.token || data.accessToken || data.jwt || null;
+  }
+
+  /* --------------------------------------------------------------------- */
+  /*  Export                                                                */
+  /* --------------------------------------------------------------------- */
+
+  global.Auth = Auth;
+  global.API = API;
+  global.apiFetch = apiFetch;
+  global.apiError = apiError;
+  global.parseApiError = parseApiError;
+  global.extractToken = extractToken;
+  global.requireAuth = requireAuth;
+  global.redirectIfAuth = redirectIfAuth;
+  global.apiBase = resolveBase;
+
+  global.LV = global.LV || {};
+  global.LV.apiBase = resolveBase;
+  global.LV.setApiBase = function (url) {
+    try {
+      if (url) global.localStorage.setItem('lv_api_base', stripTrailingSlash(url));
+      else global.localStorage.removeItem('lv_api_base');
+    } catch (e) { /* ignore */ }
+  };
+})(typeof window !== 'undefined' ? window : this);
