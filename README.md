@@ -22,6 +22,9 @@ Open the site and either sign in against the real API, or click
 > The pages must be served over HTTP — opening them from `file://` breaks
 > `localStorage` partitioning in some browsers and blocks the CDN stylesheets.
 
+`GET /__health` returns `{"ok":true,…}` — useful behind a proxy to tell a real
+outage from a tunnel that has not reconnected yet.
+
 ### Tests
 
 ```bash
