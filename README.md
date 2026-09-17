@@ -47,7 +47,7 @@ front-end stays dependency-free.
 
 Point the UI at a local backend from the console:
 
-```js
+```javascript
 LV.setApiBase('https://localhost:7001/api');   // or LV.setApiBase(null) to reset
 ```
 
@@ -96,7 +96,7 @@ delegated listener:
 <button data-action="delete" data-id="12">Delete</button>
 ```
 
-```js
+```javascript
 UI.delegateActions({ delete: (el) => remove(Number(el.dataset.id)) });
 ```
 
@@ -136,7 +136,7 @@ is the bookmark’s own name).
 
 ### Code
 
-```js
+```javascript
 t('bm.confirmDelete', { name: b.title });   // interpolation
 I18N.tCount('cat.bookmarksCount', 3);       // plural-aware
 I18N.fmtDate(note.createdAt);               // locale-aware date
