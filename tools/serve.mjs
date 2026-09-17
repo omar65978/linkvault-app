@@ -32,9 +32,23 @@ const MIME = {
   '.md': 'text/markdown; charset=utf-8',
 };
 
+/** Tiny health probe — handy when a proxy reports 502 and you need to know
+ *  whether the fault is the server or the tunnel in front of it. */
+function health(req, res) {
+  const body = JSON.stringify({ ok: true, service: 'linkvault-static', uptime: Math.round(process.uptime()) });
+  res.writeHead(200, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Content-Length': Buffer.byteLength(body),
+    'Cache-Control': 'no-store',
+  });
+  res.end(req.method === 'HEAD' ? undefined : body);
+}
+
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+    if (url.pathname === '/__health') return health(req, res);
+
     let pathname = decodeURIComponent(url.pathname);
     if (pathname.endsWith('/')) pathname += 'index.html';
 
@@ -64,6 +78,7 @@ const server = createServer(async (req, res) => {
     const body = await readFile(target);
     const type = MIME[extname(target).toLowerCase()] || 'application/octet-stream';
 
+    if (res.writableEnded || res.destroyed) return; // client/proxy went away
     res.writeHead(200, {
       'Content-Type': type,
       'Content-Length': body.length,
@@ -72,12 +87,34 @@ const server = createServer(async (req, res) => {
     });
     res.end(req.method === 'HEAD' ? undefined : body);
   } catch (err) {
-    res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
-    res.end('Internal error: ' + err.message);
+    // A proxy (or a browser) closing the connection mid-response is normal
+    // churn, not a server fault — swallow it instead of crashing the process.
+    if (res.destroyed || res.writableEnded || err.code === 'ECONNRESET' || err.code === 'EPIPE') return;
+    try {
+      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Internal error: ' + err.message);
+    } catch { /* headers already sent */ }
+    console.error(`500 ${req.method} ${req.url} — ${err.message}`);
   }
+});
+
+// Survive socket-level errors (aborted previews, half-open tunnels) so one
+// dropped connection can never take the whole server down.
+server.on('clientError', (err, socket) => {
+  if (socket.writable) socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n');
+  else socket.destroy();
+});
+server.on('connection', (socket) => { socket.on('error', () => {}); });
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(`Port ${PORT} is already in use — nothing to do.`);
+    process.exit(1);
+  }
+  console.error('server error:', err.message);
 });
 
 server.listen(PORT, HOST, () => {
   console.log(`LinkVault → http://${HOST}:${PORT}/ (root: ${ROOT})`);
+  console.log(`Health probe: http://${HOST}:${PORT}/__health`);
   console.log('Sign in against the live API, or use “Continue in demo mode”.');
 });
