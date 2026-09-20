@@ -1,3 +1,11 @@
 node_modules/
 npm-debug.log*
 .DS_Store
+
+# local SQLite database (created at first run)
+server/data/
+server/logs/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.log

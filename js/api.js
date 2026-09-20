@@ -16,13 +16,16 @@
   /*  Configuration                                                         */
   /* --------------------------------------------------------------------- */
 
-  var DEFAULT_BASE = 'http://linkvaultapi.runasp.net/api';
+  /** Used only when the page is opened straight from disk (file://). */
+  var REMOTE_BASE = 'http://linkvaultapi.runasp.net/api';
 
   /**
    * Precedence:
-   *   1. localStorage['lv_api_base']  — handy for pointing at a local backend
+   *   1. localStorage['lv_api_base']  — handy for pointing at another backend
    *   2. window.LINKVAULT_CONFIG.apiBase (see js/config.js, optional)
-   *   3. DEFAULT_BASE
+   *   3. same-origin '/api' — the bundled server serves the API and the pages
+   *      from one origin, so this is the default for a real deployment
+   *   4. REMOTE_BASE — fallback when the page is opened from disk
    */
   function resolveBase() {
     try {
@@ -30,7 +33,10 @@
       if (stored) return stripTrailingSlash(stored);
     } catch (e) { /* storage blocked */ }
     var cfg = global.LINKVAULT_CONFIG || {};
-    return stripTrailingSlash(cfg.apiBase || DEFAULT_BASE);
+    if (cfg.apiBase) return stripTrailingSlash(cfg.apiBase);
+    var proto = global.location && global.location.protocol;
+    if (proto === 'http:' || proto === 'https:') return '/api';
+    return REMOTE_BASE;
   }
 
   function stripTrailingSlash(s) { return String(s).replace(/\/+$/, ''); }
@@ -220,6 +226,22 @@
 
   function j(body) { return JSON.stringify(body); }
 
+  /**
+   * A toggle action: when the caller knows the state it wants, send it so the
+   * request is idempotent (a double-click cannot bounce the flag back). With no
+   * value the API simply flips the current state.
+   */
+  function toggle(path, field, value) {
+    var body = value === undefined || value === null ? undefined : j(withKey(field, !!value));
+    return apiFetch(path, { method: 'PATCH', body: body });
+  }
+
+  function withKey(field, value) {
+    var o = {};
+    o[field] = value;
+    return o;
+  }
+
   var API = {
     login: function (email, password) { return apiFetch('/Auth/login', { method: 'POST', body: j({ email: email, password: password }) }); },
     register: function (payload) { return apiFetch('/Auth/register', { method: 'POST', body: j(payload) }); },
@@ -237,8 +259,8 @@
       create: function (payload) { return apiFetch('/Bookmarks', { method: 'POST', body: j(payload) }); },
       update: function (id, payload) { return apiFetch('/Bookmarks/' + id, { method: 'PUT', body: j(payload) }); },
       remove: function (id) { return apiFetch('/Bookmarks/' + id, { method: 'DELETE' }); },
-      toggleFavorite: function (id) { return apiFetch('/Bookmarks/' + id + '/favorite', { method: 'PATCH' }); },
-      toggleArchived: function (id) { return apiFetch('/Bookmarks/' + id + '/archive', { method: 'PATCH' }); },
+      toggleFavorite: function (id, value) { return toggle('/Bookmarks/' + id + '/favorite', 'isFavorite', value); },
+      toggleArchived: function (id, value) { return toggle('/Bookmarks/' + id + '/archive', 'isArchived', value); },
       notes: function (id) { return apiFetch('/Bookmarks/' + id + '/notes'); },
       addNote: function (id, content) { return apiFetch('/Bookmarks/' + id + '/notes', { method: 'POST', body: j({ content: content }) }); },
       removeNote: function (id, noteId) { return apiFetch('/Bookmarks/' + id + '/notes/' + noteId, { method: 'DELETE' }); }
@@ -249,7 +271,7 @@
       create: function (payload) { return apiFetch('/Notes', { method: 'POST', body: j(payload) }); },
       update: function (id, payload) { return apiFetch('/Notes/' + id, { method: 'PUT', body: j(payload) }); },
       remove: function (id) { return apiFetch('/Notes/' + id, { method: 'DELETE' }); },
-      togglePin: function (id) { return apiFetch('/Notes/' + id + '/pin', { method: 'PATCH' }); }
+      togglePin: function (id, value) { return toggle('/Notes/' + id + '/pin', 'isPinned', value); }
     }
   };
 

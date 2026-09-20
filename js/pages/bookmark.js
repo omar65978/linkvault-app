@@ -168,7 +168,7 @@
 
   function toggleFavorite() {
     if (UI.isInflight('bm:fav:' + BK_ID)) return;
-    UI.inflight('bm:fav:' + BK_ID, function () { return API.bookmarks.toggleFavorite(BK_ID); })
+    UI.inflight('bm:fav:' + BK_ID, function () { return API.bookmarks.toggleFavorite(BK_ID, !bk.isFavorite); })
       .then(function () {
         bk.isFavorite = !bk.isFavorite;
         renderDetail();
@@ -179,7 +179,7 @@
 
   function toggleArchived() {
     if (UI.isInflight('bm:arch:' + BK_ID)) return;
-    UI.inflight('bm:arch:' + BK_ID, function () { return API.bookmarks.toggleArchived(BK_ID); })
+    UI.inflight('bm:arch:' + BK_ID, function () { return API.bookmarks.toggleArchived(BK_ID, !bk.isArchived); })
       .then(function () {
         bk.isArchived = !bk.isArchived;
         renderDetail();

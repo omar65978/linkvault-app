@@ -1,15 +1,19 @@
 {
   "name": "linkvault-app",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
-  "description": "LinkVault front-end — a bilingual (EN/AR, LTR/RTL) bookmarks & notes client for the LinkVault ASP.NET API.",
+  "description": "LinkVault \u2014 a personal bookmarking & note-taking service: bilingual (EN/AR, LTR/RTL) front-end plus the REST API backend that implements the requirements brief.",
   "type": "module",
   "scripts": {
-    "start": "node tools/serve.mjs",
+    "start": "npm --prefix server start",
+    "dev": "npm --prefix server run dev",
     "serve": "node tools/serve.mjs",
     "check": "node tools/i18n-check.mjs",
-    "test": "npm run check && node tools/smoke.mjs && node tools/dom.mjs",
-    "test:dom": "node tools/dom.mjs"
+    "test": "npm run check && node tools/smoke.mjs && node tools/dom.mjs && node tools/e2e.mjs && npm --prefix server test",
+    "test:frontend": "npm run check && node tools/smoke.mjs && node tools/dom.mjs",
+    "test:e2e": "node tools/e2e.mjs",
+    "test:api": "npm --prefix server test",
+    "seed": "npm --prefix server run seed"
   },
   "keywords": [
     "bookmarks",
@@ -20,7 +24,7 @@
     "vanilla-js"
   ],
   "engines": {
-    "node": ">=18"
+    "node": ">=22.5.0"
   },
   "devDependencies": {
     "jsdom": "^30.1.0"

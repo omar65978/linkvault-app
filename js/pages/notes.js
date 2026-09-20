@@ -194,7 +194,7 @@
   function togglePin(id) {
     var row = notes.filter(function (x) { return x.id === id; })[0];
     if (!row || UI.isInflight('nt:pin:' + id)) return;
-    UI.inflight('nt:pin:' + id, function () { return API.notes.togglePin(id); })
+    UI.inflight('nt:pin:' + id, function () { return API.notes.togglePin(id, !row.isPinned); })
       .then(function () { row.isPinned = !row.isPinned; render(); })
       .catch(function (err) { UI.showToast(err.message, 'error'); });
   }

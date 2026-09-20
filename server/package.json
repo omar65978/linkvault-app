@@ -1,0 +1,20 @@
+{
+  "name": "linkvault-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LinkVault REST API \u2014 MVP implementation of the requirements brief (Express + SQLite).",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/server.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch src/server.js",
+    "test": "node --test \"test/**/*.test.mjs\"",
+    "seed": "node src/db/seed.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}
