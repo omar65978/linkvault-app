@@ -42,13 +42,13 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 }
 .navbar-brand{font-weight:700;font-size:1.1rem;color:var(--primary)!important;letter-spacing:-.4px;gap:6px;display:flex;align-items:center}
 .navbar-brand span{color:var(--text)}
-.nav-link{color:var(--text-dim)!important;font-weight:500;font-size:.85rem;padding:5px 11px!important;border-radius:var(--r-sm);transition:all var(--t)}
+.nav-link{color:var(--text-dim)!important;font-weight:500;font-size:.85rem;padding:5px 11px!important;border-radius:var(--r-sm);transition:background-color var(--t),color var(--t),border-color var(--t),box-shadow var(--t),transform var(--t),opacity var(--t)}
 .nav-link:hover,.nav-link.active{color:var(--text)!important;background:var(--bg-hover)}
 .nav-link.active{color:var(--primary)!important}
 .user-chip{font-size:.78rem;color:var(--text-dim);font-family:var(--mono);background:var(--bg-input);padding:4px 11px;border-radius:99px;border:1px solid var(--border)}
 
 
-.btn{font-family:'Inter',sans-serif;font-weight:500;font-size:.84rem;border-radius:var(--r-sm);padding:7px 15px;transition:all var(--t);border:none;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.btn{font-family:'Inter',sans-serif;font-weight:500;font-size:.84rem;border-radius:var(--r-sm);padding:7px 15px;transition:background-color var(--t),color var(--t),border-color var(--t),box-shadow var(--t),transform var(--t),opacity var(--t);border:none;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
 .btn-primary{background:var(--primary);color:#fff}
 .btn-primary:hover{background:var(--primary-h);color:#fff;transform:translateY(-1px)}
 .btn-primary:disabled{opacity:.55;transform:none;cursor:not-allowed}
@@ -64,7 +64,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 .btn-xs{padding:3px 8px;font-size:.76rem}
 .btn-logout{background:transparent;color:var(--danger);border:1px solid rgba(242,97,85,.25);font-size:.78rem;padding:4px 11px}
 .btn-logout:hover{background:rgba(242,97,85,.1);color:var(--danger)}
-.btn-theme{background:var(--bg-input);border:1px solid var(--border);border-radius:99px;padding:4px 9px;font-size:.8rem;cursor:pointer;color:var(--text-dim);transition:all var(--t)}
+.btn-theme{background:var(--bg-input);border:1px solid var(--border);border-radius:99px;padding:4px 9px;font-size:.8rem;cursor:pointer;color:var(--text-dim);transition:background-color var(--t),color var(--t),border-color var(--t),box-shadow var(--t),transform var(--t),opacity var(--t)}
 .btn-theme:hover{color:var(--text)}
 
 
@@ -85,7 +85,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 
 
 .form-label{font-size:.76rem;font-weight:600;color:var(--text-dim);text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px;display:block}
-.form-control,.form-select{background:var(--bg-input);border:1.5px solid var(--border);color:var(--text);border-radius:var(--r-sm);padding:8px 11px;font-size:.875rem;font-family:'Inter',sans-serif;transition:all var(--t);width:100%}
+.form-control,.form-select{background:var(--bg-input);border:1.5px solid var(--border);color:var(--text);border-radius:var(--r-sm);padding:8px 11px;font-size:.875rem;font-family:'Inter',sans-serif;transition:background-color var(--t),color var(--t),border-color var(--t),box-shadow var(--t),transform var(--t),opacity var(--t);width:100%}
 .form-control:focus,.form-select:focus{background:var(--bg-input);border-color:var(--border-focus);color:var(--text);outline:none;box-shadow:0 0 0 3px var(--primary-glow)}
 .form-control.is-invalid,.form-select.is-invalid{border-color:var(--danger)!important;box-shadow:0 0 0 3px rgba(242,97,85,.14)!important}
 .form-control::placeholder{color:var(--text-muted)}
@@ -137,7 +137,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 .fcheck input{accent-color:var(--primary);width:14px;height:14px}
 
 
-.tog{background:none;border:none;cursor:pointer;font-size:1.05rem;padding:2px 3px;border-radius:5px;transition:all var(--t);opacity:.45;line-height:1}
+.tog{background:none;border:none;cursor:pointer;font-size:1.05rem;padding:2px 3px;border-radius:5px;transition:background-color var(--t),color var(--t),border-color var(--t),box-shadow var(--t),transform var(--t),opacity var(--t);opacity:.45;line-height:1}
 .tog:hover{opacity:1;transform:scale(1.2)}
 .tog.on{opacity:1}
 
@@ -165,7 +165,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 .login-logo span{color:var(--text)}
 .login-sub{font-size:.82rem;color:var(--text-muted);margin-bottom:1.75rem}
 .tab-sw{display:grid;grid-template-columns:1fr 1fr;background:var(--bg-input);border-radius:var(--r-sm);padding:3px;margin-bottom:1.4rem}
-.tab-b{background:transparent;border:none;color:var(--text-dim);padding:7px;border-radius:6px;font-size:.84rem;font-weight:600;cursor:pointer;transition:all var(--t);font-family:'Inter',sans-serif}
+.tab-b{background:transparent;border:none;color:var(--text-dim);padding:7px;border-radius:6px;font-size:.84rem;font-weight:600;cursor:pointer;transition:background-color var(--t),color var(--t),border-color var(--t),box-shadow var(--t),transform var(--t),opacity var(--t);font-family:'Inter',sans-serif}
 .tab-b.on{background:var(--bg-card);color:var(--text);box-shadow:0 1px 5px rgba(0,0,0,.3)}
 
 
@@ -409,4 +409,66 @@ html[lang="ar"] .detail-title { letter-spacing: 0; line-height: 1.6; }
   .filter-actions { width: 100%; }
   .filter-actions .btn { flex: 1; justify-content: center; }
   .fcheck { padding-block-start: 0; }
+}
+
+/* ==========================================================================
+   Accessibility + polish pass (Vercel web-interface guidelines)
+   Keeps the app's own dark product palette; fixes keyboard focus, motion,
+   and the generic transition:all animation.
+   ========================================================================== */
+:root { color-scheme: dark; }
+
+/* Keyboard focus was invisible: every rule set outline:none and nothing put
+   it back. One ring, using the app's own accent, on anything focusable. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+/* Mouse/touch users keep the clean look; only keyboard focus draws the ring. */
+:focus:not(:focus-visible) { outline: none; }
+
+/* Motion: honour the OS setting instead of animating anyway. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Long bookmark titles and URLs must not blow out a card or the sidebar. */
+.card-title, .bm-title, .bm-url, .note-title, .note-body, .user-chip {
+  overflow-wrap: anywhere;
+}
+
+/* Empty states read as text, not as a blank panel. */
+.empty-state, .empty {
+  color: var(--text-dim);
+  font-size: .9rem;
+  padding: 28px 16px;
+  text-align: center;
+}
+
+/* The two icon-ish toggles on the sign-in card sat at --text-dim on a
+   --bg-input pill: about 4:1, under the 4.5:1 small-text floor. Lift them to
+   full --text and let the border do the affordance. */
+.btn-theme { color: var(--text); }
+.btn-theme:hover { border-color: var(--border-focus); }
+
+/* Arabic toggle: Cairo is named in --font-ar but never loaded, so on a machine
+   without it the button fell back to whatever the OS had. Load it lazily for
+   the one glyph pair that needs it. */
+@font-face {
+  font-family: 'Cairo';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: local('Cairo'), local('Cairo-Regular');
 }
