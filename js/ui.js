@@ -46,7 +46,11 @@
 
   function paintThemeButtons() {
     var light = doc.body.classList.contains('light');
-    $$('.btn-theme').forEach(function (b) {
+    /* The language switch shares .btn-theme for its pill styling, but its label
+       is "عربي" / "EN" from the dictionary. Selecting every .btn-theme painted
+       a moon over it, so the nav showed two identical moon buttons and the
+       language switch lost its label. Skip it here. */
+    $$('.btn-theme:not(.btn-lang)').forEach(function (b) {
       b.textContent = light ? '☀️' : '🌙';
       b.setAttribute('aria-pressed', light ? 'true' : 'false');
     });
